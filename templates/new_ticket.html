@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}New ticket · HelpDesk Pro{% endblock %}
+{% block content %}
+<div class="page-heading narrow-heading">
+  <div><a class="back-link" href="{{ url_for('dashboard') }}">Back to dashboard</a><h1>Create a support ticket</h1><p>Give the IT team enough detail to diagnose the issue quickly.</p></div>
+</div>
+<div class="form-layout">
+  <form method="post" enctype="multipart/form-data" class="panel form-panel">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field-grid">
+      <label class="full">Subject
+        <input type="text" name="subject" minlength="4" maxlength="180" required value="{{ request.form.get('subject','') }}" placeholder="Brief summary of the problem">
+      </label>
+      <label>Category
+        <select name="category" required><option value="">Select category</option>{% for category in CATEGORIES %}<option value="{{ category }}" {{ 'selected' if request.form.get('category') == category }}>{{ category }}</option>{% endfor %}</select>
+      </label>
+      <label>Priority
+        <select name="priority" required>{% for priority in PRIORITIES %}<option value="{{ priority }}" {{ 'selected' if request.form.get('priority','Medium') == priority }}>{{ priority }}</option>{% endfor %}</select>
+      </label>
+      <label class="full">Description
+        <textarea name="description" rows="7" minlength="10" required placeholder="What happened? Include error messages and steps already tried.">{{ request.form.get('description','') }}</textarea>
+      </label>
+      <label class="full file-drop">Attachments
+        <input type="file" name="attachments" multiple accept=".png,.jpg,.jpeg,.gif,.pdf,.txt,.log,.docx,.xlsx">
+        <span>Add screenshots or documents</span><small>PNG, JPG, GIF, PDF, TXT, LOG, DOCX or XLSX. Maximum request size: 10 MB.</small>
+      </label>
+    </div>
+    <div class="form-actions"><a class="btn btn-ghost" href="{{ url_for('dashboard') }}">Cancel</a><button class="btn btn-primary" type="submit">Submit ticket</button></div>
+  </form>
+  <aside class="help-card">
+    <span class="eyebrow">Writing a useful ticket</span>
+    <h3>Help us help you faster</h3>
+    <ol><li>Describe what you expected to happen.</li><li>Include the exact error message.</li><li>Tell us what you already tried.</li><li>Attach a screenshot when possible.</li></ol>
+    <div class="sla-note"><strong>Priority guide</strong><p><b>Critical:</b> Business-wide outage<br><b>High:</b> Work is blocked<br><b>Medium:</b> Work is impaired<br><b>Low:</b> General request</p></div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Sign in · HelpDesk Pro{% endblock %}
+{% block content %}
+<div class="auth-layout">
+  <section class="auth-visual">
+    <div>
+      <span class="eyebrow light">Company IT support</span>
+      <h1>Get the right help,<br>without the wait.</h1>
+      <p>One secure place to report technical issues, follow progress and get back to work.</p>
+    </div>
+    <div class="auth-metric">
+      <span class="pulse"></span>
+      <div><strong>Support operations online</strong><small>Requests are monitored by your IT team</small></div>
+    </div>
+  </section>
+  <section class="auth-card">
+    <div class="auth-brand"><span class="brand-mark">H</span> HelpDesk <strong>Pro</strong></div>
+    <span class="eyebrow">Welcome back</span>
+    <h2>Sign in to your account</h2>
+    <p class="muted">Use your company helpdesk credentials.</p>
+    <form method="post" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Email address
+        <input type="email" name="email" autocomplete="email" required placeholder="you@company.com">
+      </label>
+      <label>Password
+        <input type="password" name="password" autocomplete="current-password" required placeholder="Enter your password">
+      </label>
+      <label class="check-row"><input type="checkbox" name="remember"> Keep me signed in</label>
+      <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+    </form>
+    <p class="auth-footer">New employee? <a href="{{ url_for('register') }}">Create an account</a></p>
+    <details class="demo-details">
+      <summary>Demo credentials</summary>
+      <small>Admin: admin@helpdesk.local / Admin123!<br>Technician: tech@helpdesk.local / Tech123!<br>Employee: employee@helpdesk.local / Employee123!</small>
+    </details>
+  </section>
+</div>
+{% endblock %}

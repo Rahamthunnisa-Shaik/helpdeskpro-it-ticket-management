@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Create account · HelpDesk Pro{% endblock %}
+{% block content %}
+<div class="auth-layout">
+  <section class="auth-visual">
+    <div>
+      <span class="eyebrow light">Employee access</span>
+      <h1>Your direct line<br>to IT support.</h1>
+      <p>Create an account to submit requests and track every update from one clear workspace.</p>
+    </div>
+    <a class="back-link light" href="{{ url_for('login') }}">Back to sign in</a>
+  </section>
+  <section class="auth-card">
+    <div class="auth-brand"><span class="brand-mark">H</span> HelpDesk <strong>Pro</strong></div>
+    <span class="eyebrow">Get started</span>
+    <h2>Create employee account</h2>
+    <p class="muted">Your account will start with employee access.</p>
+    <form method="post" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Full name
+        <input type="text" name="name" autocomplete="name" minlength="2" maxlength="100" required placeholder="Your full name">
+      </label>
+      <label>Work email
+        <input type="email" name="email" autocomplete="email" required placeholder="you@company.com">
+      </label>
+      <label>Password
+        <input type="password" name="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters">
+        <small>Include uppercase, lowercase and a number.</small>
+      </label>
+      <button class="btn btn-primary btn-block" type="submit">Create account</button>
+    </form>
+    <p class="auth-footer">Already registered? <a href="{{ url_for('login') }}">Sign in</a></p>
+  </section>
+</div>
+{% endblock %}

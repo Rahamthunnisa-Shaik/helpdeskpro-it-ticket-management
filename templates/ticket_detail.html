@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ ticket.reference }} · HelpDesk Pro{% endblock %}
+{% block content %}
+<div class="page-heading detail-heading">
+  <div>
+    <a class="back-link" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+    <div class="title-row"><h1>{{ ticket.subject }}</h1><span class="badge status-{{ ticket.status|lower|replace(' ','-') }}">{{ ticket.status }}</span></div>
+    <p>{{ ticket.reference }} · Created {{ ticket.created_at.strftime('%d %b %Y at %H:%M') }} UTC</p>
+  </div>
+</div>
+<div class="detail-layout">
+  <div class="detail-main">
+    <section class="panel ticket-copy">
+      <div class="panel-heading"><div><span class="eyebrow">Issue details</span><h2>Description</h2></div><span class="badge priority-{{ ticket.priority|lower }}">{{ ticket.priority }} priority</span></div>
+      <p class="description">{{ ticket.description }}</p>
+      {% if ticket.resolution_note %}<div class="resolution-box"><span>Resolution</span><p>{{ ticket.resolution_note }}</p></div>{% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><div><span class="eyebrow">Files</span><h2>Attachments</h2></div><span class="count">{{ ticket.attachments|length }}</span></div>
+      {% if ticket.attachments %}
+      <div class="attachment-list">{% for file in ticket.attachments %}<a href="{{ url_for('download_attachment', attachment_id=file.id) }}"><span class="file-icon">{{ file.original_name.rsplit('.',1)[-1]|upper }}</span><span><strong>{{ file.original_name }}</strong><small>{{ file.size|filesize }} · {{ file.user.name }}</small></span><span>Download</span></a>{% endfor %}</div>
+      {% endif %}
+      <form action="{{ url_for('add_attachment', ticket_id=ticket.id) }}" method="post" enctype="multipart/form-data" class="inline-upload">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="file" name="attachments" multiple required><button class="btn btn-secondary btn-small" type="submit">Upload files</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><div><span class="eyebrow">Collaboration</span><h2>Conversation</h2></div><span class="count">{{ ticket.comments|length }}</span></div>
+      <div class="conversation">
+      {% for comment in ticket.comments|sort(attribute='created_at') %}
+        <article class="comment"><span class="avatar">{{ comment.user.name[0]|upper }}</span><div><header><strong>{{ comment.user.name }}</strong><span>{{ comment.user.role|title }} · {{ comment.created_at.strftime('%d %b, %H:%M') }}</span></header><p>{{ comment.message }}</p></div></article>
+      {% else %}<div class="empty-inline">No comments yet. Start the conversation below.</div>{% endfor %}
+      </div>
+      <form method="post" class="comment-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label><span class="sr-only">Add comment</span><textarea name="message" rows="3" required placeholder="Write an update or ask a question..."></textarea></label><button class="btn btn-primary btn-small" type="submit">Post comment</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><div><span class="eyebrow">Audit log</span><h2>Ticket history</h2></div></div>
+      <div class="timeline">{% for item in ticket.history|sort(attribute='created_at', reverse=true) %}<div class="timeline-item"><span></span><div><strong>{{ item.action }}</strong><p>{{ item.details or 'No additional details' }}</p><small>{{ item.user.name if item.user else 'System' }} · {{ item.created_at.strftime('%d %b %Y, %H:%M') }} UTC</small></div></div>{% endfor %}</div>
+    </section>
+  </div>
+  <aside class="detail-sidebar">
+    <section class="panel info-card">
+      <h2>Ticket information</h2>
+      <dl><div><dt>Requester</dt><dd>{{ ticket.requester.name }}<small>{{ ticket.requester.email }}</small></dd></div><div><dt>Category</dt><dd>{{ ticket.category }}</dd></div><div><dt>Assigned technician</dt><dd>{{ ticket.technician.name if ticket.technician else 'Unassigned' }}</dd></div><div><dt>Last updated</dt><dd>{{ ticket.updated_at.strftime('%d %b, %H:%M') }} UTC</dd></div></dl>
+    </section>
+    <section class="panel sla-card {{ 'overdue' if ticket.is_overdue }}">
+      <div class="panel-heading"><div><span class="eyebrow">Service level</span><h2>SLA targets</h2></div></div>
+      <div class="sla-row"><span>First response</span><strong class="{{ 'text-danger' if ticket.response_overdue }}">{{ ticket.first_responded_at.strftime('%d %b, %H:%M') if ticket.first_responded_at else ticket.response_due_at.strftime('%d %b, %H:%M') }}</strong><small>{{ 'Completed' if ticket.first_responded_at else ('Overdue' if ticket.response_overdue else 'Target') }}</small></div>
+      <div class="sla-row"><span>Resolution</span><strong class="{{ 'text-danger' if ticket.is_overdue }}">{{ ticket.resolved_at.strftime('%d %b, %H:%M') if ticket.resolved_at else ticket.resolution_due_at.strftime('%d %b, %H:%M') }}</strong><small>{{ 'Completed' if ticket.resolved_at else ('Overdue' if ticket.is_overdue else 'Target') }}</small></div>
+    </section>
+    {% if current_user.role in ['admin','technician'] %}
+    <section class="panel manage-card">
+      <div class="panel-heading"><div><span class="eyebrow">Operations</span><h2>Manage ticket</h2></div></div>
+      <form action="{{ url_for('manage_ticket', ticket_id=ticket.id) }}" method="post" class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Status<select name="status">{% for status in STATUSES %}<option value="{{ status }}" {{ 'selected' if status == ticket.status }}>{{ status }}</option>{% endfor %}</select></label>
+        <label>Priority<select name="priority">{% for priority in PRIORITIES %}<option value="{{ priority }}" {{ 'selected' if priority == ticket.priority }}>{{ priority }}</option>{% endfor %}</select></label>
+        {% if current_user.role == 'admin' %}<label>Assign technician<select name="technician_id"><option value="">Unassigned</option>{% for tech in technicians %}<option value="{{ tech.id }}" {{ 'selected' if ticket.technician_id == tech.id }}>{{ tech.name }}</option>{% endfor %}</select></label>{% endif %}
+        <label>Resolution note<textarea name="resolution_note" rows="5" placeholder="Required when resolving a ticket">{{ ticket.resolution_note }}</textarea></label>
+        <button class="btn btn-primary btn-block" type="submit">Save changes</button>
+      </form>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

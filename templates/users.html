@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}User management · HelpDesk Pro{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">Administration</span><h1>User management</h1><p>Control account access and operational roles.</p></div></div>
+<section class="panel">
+  <div class="panel-heading"><div><span class="eyebrow">Directory</span><h2>Company accounts</h2></div><span class="count">{{ users|length }}</span></div>
+  <div class="table-scroll">
+    <table><thead><tr><th>User</th><th>Joined</th><th>Account</th><th>Role and controls</th></tr></thead>
+    <tbody>{% for user in users %}<tr>
+      <td><div class="user-cell"><span class="avatar">{{ user.name[0]|upper }}</span><span><strong>{{ user.name }}</strong><small>{{ user.email }}</small></span></div></td>
+      <td>{{ user.created_at.strftime('%d %b %Y') }}</td>
+      <td><span class="badge {{ 'status-resolved' if user.active else 'priority-critical' }}">{{ 'Active' if user.active else 'Disabled' }}</span>{% if user.locked_until and user.locked_until > now() %}<small class="text-danger">Temporarily locked</small>{% endif %}</td>
+      <td><form method="post" class="user-controls"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="user_id" value="{{ user.id }}"><select name="role">{% for role in ['employee','technician','admin'] %}<option value="{{ role }}" {{ 'selected' if user.role == role }}>{{ role|title }}</option>{% endfor %}</select><label class="check-row compact"><input type="checkbox" name="active" {{ 'checked' if user.active }}> Active</label>{% if user.locked_until and user.locked_until > now() %}<button class="btn btn-ghost btn-small" name="unlock" value="1">Unlock</button>{% endif %}<button class="btn btn-secondary btn-small" type="submit">Update</button></form></td>
+    </tr>{% endfor %}</tbody></table>
+  </div>
+</section>
+{% endblock %}

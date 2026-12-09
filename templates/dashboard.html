@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · HelpDesk Pro{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">{{ current_user.role|title }} workspace</span>
+    <h1>Support dashboard</h1>
+    <p>Monitor service requests, deadlines and team activity.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('new_ticket') }}">Create ticket</a>
+</div>
+
+<section class="metric-grid">
+  <article class="metric-card accent-blue"><span>Total tickets</span><strong>{{ counts.Total }}</strong><small>Visible to you</small></article>
+  <article class="metric-card accent-violet"><span>Open</span><strong>{{ counts.Open + counts['In Progress'] + counts.Pending }}</strong><small>Needs attention</small></article>
+  <article class="metric-card accent-green"><span>Resolved</span><strong>{{ counts.Resolved + counts.Closed }}</strong><small>Completed requests</small></article>
+  <article class="metric-card accent-red"><span>Overdue SLA</span><strong>{{ counts.Overdue }}</strong><small>Past resolution target</small></article>
+</section>
+
+{% if current_user.role == 'admin' %}
+<section class="analytics-grid">
+  <article class="panel">
+    <div class="panel-heading"><div><span class="eyebrow">Service overview</span><h2>Status distribution</h2></div></div>
+    <div class="chart-wrap"><canvas id="statusChart" aria-label="Ticket status chart"></canvas></div>
+  </article>
+  <article class="panel">
+    <div class="panel-heading"><div><span class="eyebrow">Capacity</span><h2>Technician workload</h2></div></div>
+    <div class="chart-wrap"><canvas id="workloadChart" aria-label="Technician workload chart"></canvas></div>
+  </article>
+</section>
+{% endif %}
+
+<section class="panel tickets-panel">
+  <div class="panel-heading wrap">
+    <div><span class="eyebrow">Ticket queue</span><h2>All requests</h2></div>
+    {% if current_user.role == 'admin' %}
+    <div class="button-group">
+      <a class="btn btn-secondary btn-small" href="{{ url_for('export_report', format='csv', q=request.args.get('q',''), status=request.args.get('status',''), priority=request.args.get('priority',''), technician=request.args.get('technician',''), overdue=request.args.get('overdue','')) }}">Export CSV</a>
+      <a class="btn btn-secondary btn-small" href="{{ url_for('export_report', format='xlsx', q=request.args.get('q',''), status=request.args.get('status',''), priority=request.args.get('priority',''), technician=request.args.get('technician',''), overdue=request.args.get('overdue','')) }}">Export Excel</a>
+    </div>
+    {% endif %}
+  </div>
+  <form class="filter-bar" method="get">
+    <label class="search-field"><span class="sr-only">Search tickets</span><input name="q" value="{{ request.args.get('q','') }}" placeholder="Search ID, subject or person"></label>
+    <label><span class="sr-only">Status</span>
+      <select name="status"><option value="">All statuses</option>{% for status in STATUSES %}<option value="{{ status }}" {{ 'selected' if request.args.get('status') == status }}>{{ status }}</option>{% endfor %}</select>
+    </label>
+    <label><span class="sr-only">Priority</span>
+      <select name="priority"><option value="">All priorities</option>{% for priority in PRIORITIES %}<option value="{{ priority }}" {{ 'selected' if request.args.get('priority') == priority }}>{{ priority }}</option>{% endfor %}</select>
+    </label>
+    {% if current_user.role == 'admin' %}
+    <label><span class="sr-only">Technician</span>
+      <select name="technician"><option value="">All technicians</option>{% for tech in technicians %}<option value="{{ tech.id }}" {{ 'selected' if request.args.get('technician') == tech.id|string }}>{{ tech.name }}</option>{% endfor %}</select>
+    </label>
+    {% endif %}
+    <label class="check-row compact"><input type="checkbox" name="overdue" value="1" {{ 'checked' if request.args.get('overdue') == '1' }}> Overdue only</label>
+    <button class="btn btn-dark btn-small" type="submit">Apply</button>
+    <a class="btn btn-ghost btn-small" href="{{ url_for('dashboard') }}">Reset</a>
+  </form>
+  {% if tickets %}
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Ticket</th><th>Subject</th><th>Requester</th><th>Priority</th><th>Status</th><th>SLA target</th><th>Assigned to</th><th></th></tr></thead>
+      <tbody>
+      {% for ticket in tickets %}
+        <tr>
+          <td><a class="ticket-ref" href="{{ url_for('ticket_detail', ticket_id=ticket.id) }}">{{ ticket.reference }}</a><small>{{ ticket.created_at.strftime('%d %b %Y') }}</small></td>
+          <td><strong>{{ ticket.subject }}</strong><small>{{ ticket.category }}</small></td>
+          <td>{{ ticket.requester.name }}</td>
+          <td><span class="badge priority-{{ ticket.priority|lower }}">{{ ticket.priority }}</span></td>
+          <td><span class="badge status-{{ ticket.status|lower|replace(' ','-') }}">{{ ticket.status }}</span></td>
+          <td><span class="{{ 'text-danger' if ticket.is_overdue }}">{{ ticket.resolution_due_at.strftime('%d %b, %H:%M') if ticket.resolution_due_at else '—' }}</span>{% if ticket.is_overdue %}<small class="text-danger">Overdue</small>{% endif %}</td>
+          <td>{{ ticket.technician.name if ticket.technician else 'Unassigned' }}</td>
+          <td><a class="table-action" href="{{ url_for('ticket_detail', ticket_id=ticket.id) }}">View</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><div class="empty-icon">?</div><h3>No matching tickets</h3><p>Try changing your filters or create a new support request.</p></div>
+  {% endif %}
+  {% if pagination.pages > 1 %}
+  <nav class="pagination" aria-label="Ticket pages">
+    {% for number in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+      {% if number %}<a class="{{ 'active' if number == pagination.page }}" href="{{ url_for('dashboard', page=number, q=request.args.get('q',''), status=request.args.get('status',''), priority=request.args.get('priority',''), technician=request.args.get('technician',''), overdue=request.args.get('overdue','')) }}">{{ number }}</a>{% else %}<span>…</span>{% endif %}
+    {% endfor %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+{% if current_user.role == 'admin' %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+  window.helpdeskCharts = {
+    statuses: {{ status_values|tojson }},
+    workloadLabels: {{ workload|map(attribute='name')|list|tojson }},
+    workloadValues: {{ workload|map(attribute='count')|list|tojson }}
+  };
+</script>
+{% endif %}
+{% endblock %}
